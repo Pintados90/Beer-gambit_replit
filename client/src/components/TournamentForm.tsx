@@ -18,9 +18,10 @@ interface TournamentFormData {
 
 interface TournamentFormProps {
   onSubmit?: (data: TournamentFormData) => void;
+  isSubmitting?: boolean;
 }
 
-export default function TournamentForm({ onSubmit }: TournamentFormProps) {
+export default function TournamentForm({ onSubmit, isSubmitting = false }: TournamentFormProps) {
   const { toast } = useToast();
   const [formData, setFormData] = useState<TournamentFormData>({
     playerName: "",
@@ -48,10 +49,7 @@ export default function TournamentForm({ onSubmit }: TournamentFormProps) {
     console.log("Tournament match submitted:", formData);
     onSubmit?.(formData);
     
-    toast({
-      title: "Match Recorded",
-      description: `${formData.playerName} vs ${formData.opponentName} - ${formData.result}`,
-    });
+    // Toast will be shown by parent component after successful API call
 
     // Reset form
     setFormData({
@@ -189,8 +187,13 @@ export default function TournamentForm({ onSubmit }: TournamentFormProps) {
             </div>
           </div>
 
-          <Button type="submit" data-testid="button-submit-match" className="w-full">
-            Record Match
+          <Button 
+            type="submit" 
+            data-testid="button-submit-match" 
+            className="w-full"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Recording..." : "Record Match"}
           </Button>
         </form>
       </CardContent>
