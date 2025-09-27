@@ -1,29 +1,63 @@
 import { useState } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery, useMutation } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 import TournamentForm from "@/components/TournamentForm";
 import ChessBoard from "@/components/ChessBoard";
 import GameTimer from "@/components/GameTimer";
 import TournamentDashboard from "@/components/TournamentDashboard";
+import { apiRequest } from "./lib/queryClient";
 
 type ViewType = "tournament" | "game" | "dashboard";
 
 function ChessTournamentApp() {
   const [currentView, setCurrentView] = useState<ViewType>("tournament");
-  const [matches, setMatches] = useState<any[]>([]);
+  const { toast } = useToast();
+
+  // Fetch matches from backend
+  const { data: matches = [], isLoading, refetch } = useQuery({
+    queryKey: ['/api/matches'],
+    queryFn: () => fetch('/api/matches').then(res => res.json()),
+  });
+
+  // Create match mutation
+  const createMatchMutation = useMutation({
+    mutationFn: async (matchData: any) => {
+      const response = await fetch('/api/matches', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(matchData),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to create match');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/matches'] });
+      toast({
+        title: "Match Recorded",
+        description: "Tournament match has been successfully recorded.",
+      });
+    },
+    onError: (error) => {
+      console.error('Failed to create match:', error);
+      toast({
+        title: "Error",
+        description: "Failed to record match. Please try again.",
+        variant: "destructive"
+      });
+    },
+  });
 
   const handleMatchSubmit = (matchData: any) => {
-    const newMatch = {
-      ...matchData,
-      id: Date.now().toString(),
-      timestamp: new Date(),
-    };
-    setMatches(prev => [newMatch, ...prev]);
-    console.log("Match added to tournament:", newMatch);
+    createMatchMutation.mutate(matchData);
   };
 
   const handleMove = (from: string, to: string, moveResult: any) => {
@@ -60,7 +94,10 @@ function ChessTournamentApp() {
         <div className="space-y-8">
           {currentView === "tournament" && (
             <div className="flex justify-center">
-              <TournamentForm onSubmit={handleMatchSubmit} />
+              <TournamentForm 
+                onSubmit={handleMatchSubmit} 
+                isSubmitting={createMatchMutation.isPending}
+              />
             </div>
           )}
 
@@ -79,7 +116,11 @@ function ChessTournamentApp() {
           )}
 
           {currentView === "dashboard" && (
-            <TournamentDashboard matches={matches} />
+            <TournamentDashboard 
+              matches={matches} 
+              isLoading={isLoading}
+              onRefresh={() => refetch()}
+            />
           )}
         </div>
 
