@@ -22,6 +22,10 @@ export class MemStorage implements IStorage {
     const match: Match = {
       ...insertMatch,
       id,
+      weight: insertMatch.weight ?? null,
+      gender: insertMatch.gender ?? null,
+      drink: insertMatch.drink ?? null,
+      alcoholPercentage: insertMatch.alcoholPercentage ?? null,
       createdAt: new Date(),
     };
     this.matches.set(id, match);

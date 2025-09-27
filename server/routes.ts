@@ -21,7 +21,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create a new match
   app.post("/api/matches", async (req, res) => {
     try {
-      const validatedData = insertMatchSchema.parse(req.body);
+      // Preprocess request body to convert empty strings to undefined for optional fields
+      const processedBody = {
+        ...req.body,
+        weight: req.body.weight === "" ? undefined : req.body.weight,
+        alcoholPercentage: req.body.alcoholPercentage === "" ? undefined : req.body.alcoholPercentage,
+        gender: req.body.gender === "" ? undefined : req.body.gender,
+        drink: req.body.drink === "" ? undefined : req.body.drink,
+      };
+      
+      const validatedData = insertMatchSchema.parse(processedBody);
       const match = await storage.createMatch(validatedData);
       res.status(201).json(match);
     } catch (error) {
